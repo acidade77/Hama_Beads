@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #07080f;
+  --color-ink-900: #0b0d17;
+  --color-ink-850: #10131f;
+  --color-ink-800: #151927;
+  --color-ink-700: #1e2335;
+  --color-ink-600: #2a3048;
+  --color-ink-400: #6b7394;
+  --color-ink-300: #9aa2c0;
+  --color-electric: #3b82f6;
+  --color-electric-400: #60a5fa;
+  --color-violet: #8b5cf6;
+  --color-violet-400: #a78bfa;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-ink-900 text-slate-100 antialiased;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+  input[type="range"] { accent-color: var(--color-violet); }
+  ::selection { background: rgba(139, 92, 246, 0.4); }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-ink-700 bg-ink-850/80 backdrop-blur;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-ink-600 bg-ink-800 px-3.5 py-2 text-sm font-medium text-slate-100 transition hover:border-electric/60 hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply border-transparent text-white shadow-lg shadow-violet/20;
+    background-image: linear-gradient(135deg, var(--color-electric), var(--color-violet));
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-danger { @apply border-red-500/40 text-red-300 hover:border-red-400 hover:bg-red-500/10; }
+  .btn-ghost { @apply border-transparent bg-transparent hover:bg-ink-700; }
+  .btn-lg { @apply min-h-14 rounded-2xl px-5 text-base; }
+  .input {
+    @apply w-full rounded-xl border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-electric;
+  }
+  .label { @apply mb-1 block text-xs font-medium tracking-wide text-ink-300 uppercase; }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-600 bg-ink-800 px-3 py-1 text-xs;
+  }
+  .chip-on { @apply border-violet bg-violet/20 text-violet-400; }
+  .zoom-btn {
+    @apply grid h-11 w-11 place-items-center rounded-xl border border-ink-600 bg-ink-900/90 text-xl font-semibold text-slate-100 shadow-lg backdrop-blur hover:border-electric;
+  }
+  .swatch { @apply inline-block shrink-0 rounded-md border border-black/30; }
+  .gradient-text {
+    background-image: linear-gradient(90deg, var(--color-electric-400), var(--color-violet-400));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #2a3048; border-radius: 3px; }
+.checker {
+  background-color: #2a3048;
+  background-image: linear-gradient(45deg, #1e2335 25%, transparent 25%), linear-gradient(-45deg, #1e2335 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1e2335 75%), linear-gradient(-45deg, transparent 75%, #1e2335 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
