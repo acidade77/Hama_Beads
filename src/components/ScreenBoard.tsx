@@ -142,6 +142,7 @@ export function ScreenBoard({ grid, state, ids, beadMm, setGuided, onExit }: Pro
     return (
       <ScreenCalibration
         initial={pxPerMm}
+        beadMm={beadMm}
         onSave={(v) => {
           savePxPerMm(v);
           setPxPerMm(v);
