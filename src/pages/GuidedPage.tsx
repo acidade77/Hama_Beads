@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight, Eye, EyeOff, Grid3x3, Lightbulb, LightbulbOff, Palette as PaletteIcon,
-  RotateCcw, Undo2, X,
+  RotateCcw, Smartphone, Undo2, X,
 } from 'lucide-react';
 import type { BeadProject, GuidedState, GuidedViewMode, Viewport } from '../core/types';
 import type { ProjectApi } from './ProjectShell';
@@ -12,6 +12,7 @@ import {
 } from '../lib/guided';
 import { formatNumber } from '../lib/materials';
 import { useWakeLock } from '../hooks/useWakeLock';
+import { ScreenBoard } from '../components/ScreenBoard';
 
 const VIEW_MODES: Array<{ id: GuidedViewMode; label: string; hint: string }> = [
   { id: 'grayscale', label: 'Cinza', hint: 'Demais cores em escala de cinza' },
@@ -40,6 +41,7 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
 
   const [viewport, setViewport] = useState<Viewport | null>(project.guided?.viewport ?? null);
   const [fullView, setFullView] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
   const [showCoords, setShowCoords] = useState(true);
   const [toast, setToast] = useState<Toast | null>(null);
     const undoStack = useRef<number[]>([]);
@@ -200,6 +202,19 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
 
   const fmtPct = (v: number) => `${formatNumber(v, 1)}%`;
 
+  if (onScreen) {
+    return (
+      <ScreenBoard
+        grid={grid}
+        state={state}
+        ids={ids}
+        beadMm={project.beadSize.mm}
+        setGuided={setGuided}
+        onExit={() => setOnScreen(false)}
+      />
+    );
+  }
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-ink-950" data-testid="guided-page">
       {/* Barra superior */}
@@ -218,6 +233,15 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
             </span>
           </div>
         </div>
+        <button
+          className="btn btn-lg px-3"
+          onClick={() => setOnScreen(true)}
+          aria-label="Placa sobre a tela"
+          title="Apoiar a placa sobre a tela (tamanho real)"
+        >
+          <Smartphone size={22} />
+          <span className="hidden md:inline">Placa sobre a tela</span>
+        </button>
         <button
           className={`btn btn-lg px-3 ${fullView ? 'btn-primary' : ''}`}
           onClick={() => setFullView((v) => !v)}

@@ -140,3 +140,15 @@ describe('resizeDominant', () => {
     expect(Array.from(resizeDominant(img, 1, 1).data)).toEqual([255, 255, 255, 255]);
   });
 });
+
+import { boardWindow, cellsInSection, clampSection } from '../screenBoard';
+describe('placa sobre a tela', () => {
+  it('calcula o tamanho real e o trecho visível', () => {
+    // 10 px por mm, miçanga de 5 mm => 50 px; tela 390x840 => 7 x 16 miçangas
+    const win = boardWindow(390, 840, 5, 10);
+    expect(win).toEqual({ cellPx: 50, cols: 7, rows: 16 });
+    expect(clampSection(30, -3, 32, 32, win)).toEqual({ col: 25, row: 0 });
+    const g = { width: 3, height: 2, cells: [0, 1, 0, 0, 0, 1] };
+    expect(cellsInSection(g, 0, 0, 0, { cellPx: 1, cols: 2, rows: 2 })).toEqual([0, 3, 4]);
+  });
+});

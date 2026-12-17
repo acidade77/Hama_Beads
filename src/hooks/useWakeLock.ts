@@ -6,10 +6,10 @@ interface WakeLockSentinelLike {
 }
 
 /** Mantém a tela ligada durante a montagem (Screen Wake Lock API, quando disponível). */
-export function useWakeLock() {
+export function useWakeLock(initial = false) {
   const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLockSentinelLike> } };
   const supported = !!nav.wakeLock;
-  const [wanted, setWanted] = useState(false);
+  const [wanted, setWanted] = useState(initial);
   const [active, setActive] = useState(false);
   const sentinel = useRef<WakeLockSentinelLike | null>(null);
 
