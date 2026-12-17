@@ -42,7 +42,11 @@ Para usar no celular/tablet na mesma rede: `npm run dev -- --host` e abra o ende
 
 ## Publicação
 
-O build (`dist/`) é estático e usa roteamento por hash, então pode ser publicado em qualquer hospedagem estática (GitHub Pages, Netlify, Vercel, Cloudflare Pages…).
+O app é publicado automaticamente no **GitHub Pages** a cada push na `main` (`.github/workflows/deploy.yml`: testes → build → deploy), em `https://<usuário>.github.io/<repositório>/`.
+
+Para ativar uma única vez: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+O build (`dist/`) é estático e usa roteamento por hash, então também pode ir para qualquer outra hospedagem estática (Netlify, Vercel, Cloudflare Pages…). Para servir em um subcaminho, defina `BASE_PATH` no build (ex.: `BASE_PATH=/Hama_Beads/ npm run build`).
 
 ## Estrutura
 
