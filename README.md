@@ -23,6 +23,7 @@ Tudo roda localmente no navegador: sem cadastro, sem servidor e sem enviar image
 - Painel de progresso em tempo real (ex.: *Total 120 · Montadas 45 · Restantes 75 · 37,5%*) e progresso geral do projeto.
 - Zoom por pinça, movimentação com os dedos, layout próprio para retrato e paisagem, opção de manter a tela ligada (Wake Lock) e “Visão completa” para ver o desenho inteiro a qualquer momento.
 - Salva automaticamente cor selecionada, marcações, progresso, modo de visualização e a última posição/zoom da grade: ao voltar, continua exatamente de onde parou.
+- **Placa sobre a tela**: a grade aparece em tamanho real (2,6 mm, 5 mm ou tamanho personalizado) para apoiar a placa transparente diretamente sobre o celular ou tablet. Inclui calibração da tela com cartão ou régua (salva no aparelho), navegação por trechos (ou miçanga a miçanga), ajuste fino de alinhamento, miçangas redondas, botão para marcar o trecho da cor como montado, tela cheia, tela sempre ligada e **trava contra toques**: com a placa apoiada, a tela ignora toques e só destrava segurando o cadeado por 1 segundo.
 - **Não altera** a imagem original nem a Pixel Art — apenas a visualização. As marcações ficam separadas e são validadas contra a grade.
 
 ## Como executar

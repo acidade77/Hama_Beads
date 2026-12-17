@@ -87,6 +87,8 @@ export interface GuidedState {
   marks: Record<number, string>;
   viewMode: GuidedViewMode;
   viewport: Viewport | null;
+  /** Modo "placa sobre a tela": primeira coluna/linha visível e ajuste fino em px. */
+  board?: { col: number; row: number; nudgeX: number; nudgeY: number } | null;
   updatedAt: number;
 }
 

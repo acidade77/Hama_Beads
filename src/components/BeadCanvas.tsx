@@ -34,6 +34,10 @@ interface Props {
   topInset?: number;
   /** Disposição dos botões de zoom. */
   zoomLayout?: 'column' | 'row';
+  /** false = sem gestos e sem botões (ex.: placa apoiada sobre a tela). */
+  interactive?: boolean;
+  /** Desenha as miçangas como círculos (aparência de miçanga real). */
+  roundBeads?: boolean;
 }
 
 const RULER = 22;
@@ -57,6 +61,8 @@ export function BeadCanvas({
   ariaLabel = 'Grade de miçangas',
   topInset = 0,
   zoomLayout = 'column',
+  interactive = true,
+  roundBeads = false,
 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -65,8 +71,8 @@ export function BeadCanvas({
   const rafRef = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number; sx: number; sy: number }>());
   const gesture = useRef<{ moved: boolean; pinchDist: number; pinchZoom: number; mid: { x: number; y: number } } | null>(null);
-  const propsRef = useRef({ grid, display, guided, selectedCell, onCellTap, onViewportChange, topInset });
-  propsRef.current = { grid, display, guided, selectedCell, onCellTap, onViewportChange, topInset };
+  const propsRef = useRef({ grid, display, guided, selectedCell, onCellTap, onViewportChange, topInset, roundBeads });
+  propsRef.current = { grid, display, guided, selectedCell, onCellTap, onViewportChange, topInset, roundBeads };
 
   const margin = () => (propsRef.current.display.showCoords ? RULER : 0);
 
@@ -160,7 +166,13 @@ export function BeadCanvas({
         }
         if (fill) {
           ctx.fillStyle = fill;
-          ctx.fillRect(px + pad, py + pad, z - pad * 2, z - pad * 2);
+          if (propsRef.current.roundBeads && z >= 6) {
+            ctx.beginPath();
+            ctx.arc(px + z / 2, py + z / 2, z * 0.44, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(px + pad, py + pad, z - pad * 2, z - pad * 2);
+          }
         }
       }
     }
@@ -319,7 +331,7 @@ export function BeadCanvas({
 
   useEffect(() => {
     schedule();
-  }, [grid, display, guided, guided?.version, guided?.selectedIndex, guided?.viewMode, selectedCell, schedule]);
+  }, [grid, display, guided, guided?.version, guided?.selectedIndex, guided?.viewMode, selectedCell, roundBeads, schedule]);
 
   const setVp = (v: Viewport) => {
     vpRef.current = v;
@@ -433,17 +445,17 @@ export function BeadCanvas({
         ref={canvasRef}
         role="img"
         aria-label={ariaLabel}
-        className="absolute inset-0 cursor-crosshair"
+        className={`absolute inset-0 ${interactive ? 'cursor-crosshair' : 'pointer-events-none'}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       />
-      <div className={`absolute right-3 bottom-3 flex gap-2 ${zoomLayout === 'row' ? 'flex-row' : 'flex-col'}`}>
+      {interactive && <div className={`absolute right-3 bottom-3 flex gap-2 ${zoomLayout === 'row' ? 'flex-row' : 'flex-col'}`}>
         <button type="button" className="zoom-btn" aria-label="Aproximar" onClick={() => zoomButtons(1.3)}>+</button>
         <button type="button" className="zoom-btn" aria-label="Afastar" onClick={() => zoomButtons(1 / 1.3)}>−</button>
         <button type="button" className="zoom-btn text-xs" aria-label="Enquadrar" onClick={fit}>⤢</button>
-      </div>
+      </div>}
     </div>
   );
 }
