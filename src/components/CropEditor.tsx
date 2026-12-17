@@ -110,7 +110,7 @@ export function CropEditor({ source, crop, onChange, lockAspect }: Props) {
     <div className="flex justify-center">
       <div
         ref={boxRef}
-        className="relative inline-block max-w-full touch-none select-none"
+        className="relative inline-block max-w-full touch-none overflow-hidden rounded-lg select-none"
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}

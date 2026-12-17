@@ -36,30 +36,35 @@ export function MaterialsPage({ api, project }: { api: ProjectApi; project: Bead
           <table className="w-full text-sm">
             <thead className="bg-ink-800/60 text-left text-xs text-ink-300 uppercase">
               <tr>
-                <th className="px-4 py-2">Nº</th>
-                <th className="px-4 py-2">Cor</th>
-                <th className="px-4 py-2">Identificação</th>
-                <th className="px-4 py-2">HEX</th>
-                <th className="px-4 py-2 text-right">Quantidade</th>
-                <th className="px-4 py-2">Utilização</th>
+                <th className="px-3 py-2">Nº</th>
+                <th className="px-3 py-2">Cor</th>
+                <th className="hidden px-3 py-2 sm:table-cell">Identificação</th>
+                <th className="hidden px-3 py-2 sm:table-cell">HEX</th>
+                <th className="px-3 py-2 text-right">Quantidade</th>
+                <th className="px-3 py-2">Utilização</th>
               </tr>
             </thead>
             <tbody>
               {mats.rows.map((r) => (
                 <tr key={r.color.id} className="border-t border-ink-700/70">
-                  <td className="px-4 py-2 text-ink-300">{r.index + 1}</td>
-                  <td className="px-4 py-2">
+                  <td className="px-3 py-2 text-ink-300">{r.index + 1}</td>
+                  <td className="px-3 py-2">
                     <span className="flex items-center gap-2">
                       <span className="swatch h-6 w-6" style={{ background: r.color.hex }} />
-                      {r.color.name}
+                      <span>
+                        {r.color.name}
+                        <span className="block font-mono text-[11px] text-ink-400 sm:hidden">
+                          {r.color.code} · {r.color.hex}
+                        </span>
+                      </span>
                     </span>
                   </td>
-                  <td className="px-4 py-2 font-mono text-xs">{r.color.code}</td>
-                  <td className="px-4 py-2 font-mono text-xs">{r.color.hex}</td>
-                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{formatNumber(r.count, 0)} un.</td>
-                  <td className="px-4 py-2">
+                  <td className="hidden px-3 py-2 font-mono text-xs sm:table-cell">{r.color.code}</td>
+                  <td className="hidden px-3 py-2 font-mono text-xs sm:table-cell">{r.color.hex}</td>
+                  <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatNumber(r.count, 0)} un.</td>
+                  <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
-                      <div className="h-2 w-24 overflow-hidden rounded bg-ink-700">
+                      <div className="hidden h-2 w-24 overflow-hidden rounded bg-ink-700 sm:block">
                         <div className="h-full bg-gradient-to-r from-electric to-violet" style={{ width: `${r.percent}%` }} />
                       </div>
                       <span className="text-xs text-ink-300 tabular-nums">{formatNumber(r.percent, 1)}%</span>
@@ -70,13 +75,16 @@ export function MaterialsPage({ api, project }: { api: ProjectApi; project: Bead
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-ink-600 font-semibold">
-                <td className="px-4 py-3" colSpan={4}>
+                <td className="px-3 py-3" colSpan={2}>
+                  <span className="sm:hidden">Total ({mats.rows.length} cores)</span>
+                </td>
+                <td className="hidden px-3 py-3 sm:table-cell" colSpan={4}>
                   Total geral ({mats.rows.length} cores)
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums" data-testid="total-beads">
+                <td className="px-3 py-3 text-right tabular-nums" data-testid="total-beads">
                   {formatNumber(mats.total, 0)} un.
                 </td>
-                <td className="px-4 py-3 text-xs text-ink-300">100%</td>
+                <td className="px-3 py-3 text-xs text-ink-300">100%</td>
               </tr>
             </tfoot>
           </table>

@@ -76,6 +76,8 @@ export function ProjectShell({ route, projectId }: { route: RouteName; projectId
                   key={t.name}
                   disabled={disabled}
                   onClick={() => navigate(t.name, project.id)}
+                  aria-label={t.label}
+                  title={t.label}
                   className={`btn whitespace-nowrap ${active ? 'btn-primary' : 'btn-ghost'}`}
                 >
                   <t.icon size={16} /> <span className="hidden md:inline">{t.label}</span>

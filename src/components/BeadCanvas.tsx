@@ -32,6 +32,8 @@ interface Props {
   ariaLabel?: string;
   /** Espaço reservado no topo (ex.: barra flutuante) ao enquadrar. */
   topInset?: number;
+  /** Disposição dos botões de zoom. */
+  zoomLayout?: 'column' | 'row';
 }
 
 const RULER = 22;
@@ -54,6 +56,7 @@ export function BeadCanvas({
   className = '',
   ariaLabel = 'Grade de miçangas',
   topInset = 0,
+  zoomLayout = 'column',
 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -146,7 +149,7 @@ export function BeadCanvas({
           } else {
             fill = null;
             if (z >= 5) {
-              ctx.strokeStyle = 'rgba(160,170,210,0.28)';
+              ctx.strokeStyle = 'rgba(170,180,220,0.5)';
               ctx.lineWidth = 1;
               ctx.strokeRect(px + pad + 0.5, py + pad + 0.5, z - pad * 2 - 1, z - pad * 2 - 1);
             }
@@ -229,7 +232,7 @@ export function BeadCanvas({
     }
     // Indicador de concluída: véu escuro + marca de verificação.
     if (done.length) {
-      ctx.fillStyle = 'rgba(8,10,20,0.45)';
+      ctx.fillStyle = gd && gd.selectedIndex >= 0 ? 'rgba(8,10,20,0.45)' : 'rgba(8,10,20,0.15)';
       for (const [px, py] of done) ctx.fillRect(px, py, z, z);
       if (z >= 7) {
         ctx.strokeStyle = '#4ade80';
@@ -436,7 +439,7 @@ export function BeadCanvas({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       />
-      <div className="absolute right-3 bottom-3 flex flex-col gap-2">
+      <div className={`absolute right-3 bottom-3 flex gap-2 ${zoomLayout === 'row' ? 'flex-row' : 'flex-col'}`}>
         <button type="button" className="zoom-btn" aria-label="Aproximar" onClick={() => zoomButtons(1.3)}>+</button>
         <button type="button" className="zoom-btn" aria-label="Afastar" onClick={() => zoomButtons(1 / 1.3)}>−</button>
         <button type="button" className="zoom-btn text-xs" aria-label="Enquadrar" onClick={fit}>⤢</button>

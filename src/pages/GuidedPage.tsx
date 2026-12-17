@@ -42,8 +42,7 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
   const [fullView, setFullView] = useState(false);
   const [showCoords, setShowCoords] = useState(true);
   const [toast, setToast] = useState<Toast | null>(null);
-  const [panelOpen, setPanelOpen] = useState(true);
-  const undoStack = useRef<number[]>([]);
+    const undoStack = useRef<number[]>([]);
   const [undoCount, setUndoCount] = useState(0);
   const vpTimer = useRef<number | undefined>(undefined);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -223,6 +222,7 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
           className={`btn btn-lg px-3 ${fullView ? 'btn-primary' : ''}`}
           onClick={() => setFullView((v) => !v)}
           aria-pressed={fullView}
+          aria-label={fullView ? 'Destacar cor' : 'Visão completa'}
           title={fullView ? 'Voltar ao destaque da cor' : 'Ver o desenho completo'}
         >
           {fullView ? <EyeOff size={22} /> : <Eye size={22} />}
@@ -242,6 +242,7 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
             onCellTap={onCellTap}
             className="absolute inset-0"
             topInset={68}
+            zoomLayout="row"
             ariaLabel="Grade de montagem guiada"
           />
           {/* Modo de visualização */}
@@ -310,66 +311,60 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
           className="flex shrink-0 flex-col border-t border-ink-700 bg-ink-900 pb-[env(safe-area-inset-bottom)] landscape:w-[340px] landscape:border-t-0 landscape:border-l lg:landscape:w-[380px]"
           aria-label="Painel de montagem"
         >
-          <div className="flex items-center gap-2 p-2.5">
-            <button className="btn btn-lg h-16 w-16 shrink-0 px-0" onClick={() => selectColor(stepColor(ids, state.selectedColorId, -1))} aria-label="Cor anterior">
-              <ChevronLeft size={30} />
+          <div className="flex items-center gap-2 p-2">
+            <button className="btn h-14 w-12 shrink-0 rounded-2xl px-0" onClick={() => selectColor(stepColor(ids, state.selectedColorId, -1))} aria-label="Cor anterior">
+              <ChevronLeft size={28} />
             </button>
             {selColor && selProg ? (
-              <button
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-ink-700 bg-ink-850 p-2 text-left"
-                onClick={() => setPanelOpen((v) => !v)}
-                aria-expanded={panelOpen}
-                data-testid="selected-color"
-              >
-                <span className="swatch grid h-12 w-12 place-items-center rounded-xl" style={{ background: selColor.hex }}>
-                  {selProg.remaining === 0 && <Check size={26} className="drop-shadow" color="#4ade80" />}
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-ink-700 bg-ink-850 p-2" data-testid="selected-color">
+                <span className="swatch grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: selColor.hex }}>
+                  {selProg.remaining === 0 && <Check size={24} className="drop-shadow" color="#4ade80" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">
-                    {selIndex + 1}. {selColor.name}
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-semibold">
+                      {selIndex + 1}. {selColor.name}
+                    </span>
+                    <span className="text-lg leading-none font-bold tabular-nums">{fmtPct(selProg.percent)}</span>
                   </span>
-                  <span className="block text-xs text-ink-300">
+                  <span className="block truncate text-xs text-ink-300">
                     {selColor.code} · {selColor.hex}
                   </span>
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-ink-700">
                     <span className="block h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${selProg.percent}%` }} />
                   </span>
                 </span>
-                <span className="text-right text-lg font-bold tabular-nums">{fmtPct(selProg.percent)}</span>
-              </button>
+              </div>
             ) : (
               <div className="flex-1 text-center text-sm text-ink-300">Escolha uma cor</div>
             )}
-            <button className="btn btn-lg h-16 w-16 shrink-0 px-0" onClick={() => selectColor(stepColor(ids, state.selectedColorId, 1))} aria-label="Próxima cor">
-              <ChevronRight size={30} />
+            <button className="btn h-14 w-12 shrink-0 rounded-2xl px-0" onClick={() => selectColor(stepColor(ids, state.selectedColorId, 1))} aria-label="Próxima cor">
+              <ChevronRight size={28} />
             </button>
           </div>
 
-          {panelOpen && selProg && (
-            <>
-              <dl className="grid grid-cols-4 gap-1.5 px-2.5 text-center" data-testid="color-stats">
+          {selProg && (
+            <div className="flex items-stretch gap-1.5 px-2 pb-2">
+              <dl className="grid flex-1 grid-cols-3 gap-1 text-center" data-testid="color-stats">
                 <Stat label="Total" value={selProg.total} />
                 <Stat label="Montadas" value={selProg.done} accent="text-emerald-400" />
                 <Stat label="Restantes" value={selProg.remaining} accent="text-cyan-300" />
-                <Stat label="Progresso" value={fmtPct(selProg.percent)} />
               </dl>
-              <div className="flex gap-2 p-2.5">
-                <button className="btn btn-lg flex-1" onClick={undo} disabled={undoCount === 0}>
-                  <Undo2 size={20} /> Desfazer
-                </button>
-                <button className="btn btn-lg px-3" onClick={() => markAll(true)} disabled={selProg.remaining === 0} title="Marcar todas desta cor">
-                  <CheckCheck size={20} />
-                </button>
-                <button className="btn btn-lg px-3" onClick={() => markAll(false)} disabled={selProg.done === 0} title="Desmarcar todas desta cor">
-                  <RotateCcw size={20} />
-                </button>
-              </div>
-            </>
+              <button className="btn w-14 flex-col gap-0 rounded-xl px-0 text-[10px]" onClick={undo} disabled={undoCount === 0} aria-label="Desfazer">
+                <Undo2 size={20} /> Desfazer
+              </button>
+              <button className="btn w-12 rounded-xl px-0" onClick={() => markAll(true)} disabled={selProg.remaining === 0} title="Marcar todas desta cor">
+                <CheckCheck size={20} />
+              </button>
+              <button className="btn w-12 rounded-xl px-0" onClick={() => markAll(false)} disabled={selProg.done === 0} title="Desmarcar todas desta cor">
+                <RotateCcw size={20} />
+              </button>
+            </div>
           )}
 
           {/* Painel de cores */}
           <div className="border-t border-ink-700 landscape:flex landscape:min-h-0 landscape:flex-1 landscape:flex-col">
-            <div className="flex items-center justify-between px-3 pt-2 text-xs text-ink-400">
+            <div className="flex items-center justify-between px-3 pt-1.5 text-xs text-ink-400">
               <span className="flex items-center gap-1">
                 <PaletteIcon size={14} /> {ids.length} cores · faltam {progress.remaining} miçangas
               </span>
@@ -378,7 +373,7 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
               </button>
             </div>
             <ul
-              className="scrollbar-thin flex gap-2 overflow-x-auto p-2.5 landscape:grid landscape:min-h-0 landscape:flex-1 landscape:grid-cols-3 landscape:content-start landscape:overflow-x-hidden landscape:overflow-y-auto"
+              className="scrollbar-thin flex gap-1.5 overflow-x-auto px-2 pt-1.5 pb-2 landscape:grid landscape:min-h-0 landscape:flex-1 landscape:grid-cols-3 landscape:content-start landscape:overflow-x-hidden landscape:overflow-y-auto"
               data-testid="color-list"
             >
               {ids.map((id) => {
@@ -393,11 +388,11 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
                       onClick={() => selectColor(id)}
                       aria-pressed={active}
                       aria-label={`${c.name}, ${p.remaining} restantes`}
-                      className={`flex w-[92px] flex-col items-center gap-1 rounded-2xl border-2 p-2 text-center transition landscape:w-full ${
+                      className={`flex w-[78px] flex-col items-center gap-0.5 rounded-2xl border-2 p-1.5 text-center transition landscape:w-full ${
                         active ? 'border-violet bg-violet/15' : 'border-transparent bg-ink-850'
                       }`}
                     >
-                      <span className="swatch relative grid h-12 w-12 place-items-center rounded-full" style={{ background: c.hex }}>
+                      <span className="swatch relative grid h-10 w-10 place-items-center rounded-full" style={{ background: c.hex }}>
                         {complete && (
                           <span className="absolute -right-1 -bottom-1 grid h-5 w-5 place-items-center rounded-full bg-emerald-500">
                             <Check size={13} color="white" />
@@ -406,7 +401,7 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
                       </span>
                       <span className="w-full truncate text-xs font-medium">{c.name}</span>
                       <span className="text-[11px] text-ink-400 tabular-nums">
-                        {c.code} · {complete ? 'ok' : `${p.remaining} rest.`}
+                        {complete ? 'completa' : `faltam ${p.remaining}`}
                       </span>
                       <span className="h-1 w-full overflow-hidden rounded-full bg-ink-700">
                         <span className="block h-full bg-emerald-400" style={{ width: `${p.percent}%` }} />
@@ -425,9 +420,9 @@ export function GuidedPage({ api, project }: { api: ProjectApi; project: BeadPro
 
 function Stat({ label, value, accent = '' }: { label: string; value: number | string; accent?: string }) {
   return (
-    <div className="rounded-xl bg-ink-850 px-1 py-1.5">
-      <dt className="text-[11px] text-ink-400">{label}</dt>
-      <dd className={`text-lg leading-tight font-bold tabular-nums ${accent}`}>{value}</dd>
+    <div className="rounded-xl bg-ink-850 px-1 py-1">
+      <dt className="text-[10px] text-ink-400">{label}</dt>
+      <dd className={`text-base leading-tight font-bold tabular-nums ${accent}`}>{value}</dd>
     </div>
   );
 }
