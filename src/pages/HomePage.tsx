@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FolderOpen, Hand, ImagePlus, Plus, Sparkles, Trash2, Grid3x3, Printer, ListChecks } from 'lucide-react';
 import type { BeadProject } from '../core/types';
-import { newProject } from '../core/project';
+import { nameFromFile, newProject } from '../core/project';
 import { projectRepository } from '../services/repository';
 import { navigate } from '../hooks/useRoute';
 import { Logo } from '../components/Logo';
@@ -21,7 +21,7 @@ export function HomePage() {
   }, []);
 
   const create = async (file?: File) => {
-    const p = newProject(file ? file.name.replace(/\.[^.]+$/, '') : `Projeto ${new Date().toLocaleDateString('pt-BR')}`);
+    const p = newProject(file ? nameFromFile(file.name) : `Projeto ${new Date().toLocaleDateString('pt-BR')}`);
     if (file) {
       const err = validateImageFile(file);
       if (err) return setError(err);
