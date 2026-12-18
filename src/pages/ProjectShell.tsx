@@ -60,7 +60,7 @@ export function ProjectShell({ route, projectId }: { route: RouteName; projectId
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
             />
           ) : (
-            <button className="truncate font-medium hover:text-electric-400" title="Renomear" onClick={() => setEditingName(true)}>
+            <button className="max-w-[45vw] truncate font-medium hover:text-electric-400 sm:max-w-xs" title="Renomear" onClick={() => setEditingName(true)}>
               {project.name}
             </button>
           )}

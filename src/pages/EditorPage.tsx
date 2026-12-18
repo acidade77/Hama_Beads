@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Crop, Eye, Grid3x3, Hash, ImagePlus, MousePointer2, Paintbrush, Pipette, Redo2, RefreshCw, RotateCcw, RotateCw,
+  Crop, Eye, Grid3x3, Hash, ImagePlus, MousePointer2, Paintbrush, Pipette, Redo2, RefreshCw, RotateCcw, RotateCw, Camera, ChevronLeft, ChevronRight, SlidersHorizontal,
   Ruler, Trash2, Undo2, Upload, Palette as PaletteIcon, Hand, AlertTriangle, Loader2,
 } from 'lucide-react';
 import type { BeadColor, BeadProject, ConversionSettings, Viewport } from '../core/types';
 import type { ProjectApi } from './ProjectShell';
 import { AUTO_PALETTE_ID } from '../core/palettes';
+import { nameFromFile } from '../core/project';
 import { usePalettes } from '../hooks/usePalettes';
 import { navigate } from '../hooks/useRoute';
 import { BeadCanvas, type DisplayOptions } from '../components/BeadCanvas';
@@ -16,11 +17,13 @@ import { decodeImage, extractPixels, rotatedCanvas, validateImageFile, cropAspec
 import { convertInWorker } from '../lib/convertClient';
 import { MAX_COLORS_LIMIT, MAX_GRID, MIN_GRID, proportionalHeight } from '../lib/converter';
 import { renderGridCanvas } from '../lib/thumbnail';
-import { formatNumber, physicalSize } from '../lib/materials';
+import { countMaterials, formatNumber, physicalSize } from '../lib/materials';
 import { setCell, ensureColor } from '../lib/gridEdit';
 import { pruneMarks } from '../lib/guided';
 
 const SIZE_PRESETS = [16, 24, 32, 48, 64, 80, 100];
+const STEPS = ['Imagem', 'Ajustes', 'Grade'] as const;
+type Step = 1 | 2 | 3;
 
 type Tool = 'inspect' | 'paint' | 'pick';
 
@@ -40,6 +43,13 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
   const [compare, setCompare] = useState(50);
   const [customSize, setCustomSize] = useState(!SIZE_PRESETS.includes(project.settings.width));
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [step, setStep] = useState<Step>(project.grid ? 3 : 1);
+  const goStep = (n: Step) => {
+    setStep(n);
+    window.scrollTo({ top: 0 });
+  };
   const convSeq = useRef(0);
 
   const s = project.settings;
@@ -129,7 +139,7 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
       sourceName: file.name,
       rotation: 0,
       crop: { x: 0, y: 0, w: 1, h: 1 },
-      name: p.sourceImage ? p.name : file.name.replace(/\.[^.]+$/, '') || p.name,
+      name: p.sourceImage ? p.name : nameFromFile(file.name),
     }));
   };
 
@@ -216,13 +226,78 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
   }, [grid]);
 
   const size = grid ? physicalSize(grid, project.beadSize) : null;
+  const resultColors = useMemo(() => (grid ? countMaterials(grid) : { rows: [], total: 0, empty: 0 }), [grid]);
   const info = grid && selectedCell !== null && selectedCell >= 0 ? grid.cells[selectedCell] : -2;
 
+  const renderCompare = () => grid && (
+          <section className="card p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 font-semibold">
+                <Eye size={18} className="text-electric-400" /> Original × Convertida
+              </h2>
+              {converting && (
+                <span className="flex items-center gap-1 text-xs text-ink-300">
+                  <Loader2 size={14} className="animate-spin" /> Convertendo…
+                </span>
+              )}
+            </div>
+            <div className="flex justify-center">
+              <div
+                className="checker relative overflow-hidden rounded-lg"
+                style={{ aspectRatio: `${grid.width} / ${grid.height}`, width: `min(100%, ${Math.round((320 * grid.width) / grid.height)}px)` }}
+              >
+                <img src={cropPreview} alt="Original" className="absolute inset-0 h-full w-full object-fill" />
+                <img
+                  src={pixelPreview}
+                  alt="Pixel Art"
+                  className="absolute inset-0 h-full w-full object-fill"
+                  style={{ imageRendering: 'pixelated', clipPath: `inset(0 0 0 ${compare}%)` }}
+                />
+                <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${compare}%` }} />
+              </div>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={compare}
+              onChange={(e) => setCompare(+e.target.value)}
+              className="mt-3 w-full"
+              aria-label="Comparar original e convertida"
+            />
+            <div className="flex justify-between text-xs text-ink-400">
+              <span>← Pixel Art</span>
+              <span>Original →</span>
+            </div>
+          </section>
+  );
+
   return (
-    <div className="grid gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
+    <div className="grid gap-4 pb-20 lg:grid-cols-[380px_minmax(0,1fr)] lg:pb-0">
+      {/* Etapas (somente celular/tablet estreito) */}
+      <nav className="grid grid-cols-3 gap-1 rounded-2xl border border-ink-700 bg-ink-850 p-1 lg:hidden" aria-label="Etapas do editor">
+        {STEPS.map((st, i) => {
+          const n = (i + 1) as Step;
+          const disabled = n > 1 && !grid;
+          return (
+            <button
+              key={st}
+              disabled={disabled}
+              onClick={() => goStep(n)}
+              aria-current={step === n ? 'step' : undefined}
+              className={`flex items-center justify-center gap-1.5 rounded-xl px-1 py-2 text-xs font-medium disabled:opacity-40 ${
+                step === n ? 'bg-gradient-to-r from-electric to-violet text-white' : 'text-ink-300'
+              }`}
+            >
+              <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${step === n ? 'bg-white/25' : 'bg-ink-700'}`}>{n}</span>
+              {st}
+            </button>
+          );
+        })}
+      </nav>
       {/* Coluna de configurações */}
       <div className="flex flex-col gap-4">
-        <section className="card p-4">
+        <section className={`card ${step !== 1 ? 'max-lg:hidden' : ''} p-4`}>
           <h2 className="mb-3 flex items-center gap-2 font-semibold">
             <ImagePlus size={18} className="text-electric-400" /> Imagem
           </h2>
@@ -238,7 +313,26 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
               e.target.value = '';
             }}
           />
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onFile(f);
+              e.target.value = '';
+            }}
+          />
           {!project.sourceImage ? (
+            <>
+            <button
+              className="btn btn-primary btn-lg mb-3 w-full lg:hidden"
+              onClick={() => cameraRef.current?.click()}
+            >
+              <Camera size={20} /> Tirar foto
+            </button>
             <button
               className="grid w-full place-items-center gap-2 rounded-xl border-2 border-dashed border-ink-600 p-8 text-center text-ink-300 hover:border-electric"
               onClick={() => fileRef.current?.click()}
@@ -253,6 +347,7 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
               <span className="font-medium text-slate-100">Selecione ou arraste uma imagem</span>
               <span className="text-xs">JPG, JPEG, PNG ou WEBP · até 30 MB</span>
             </button>
+            </>
           ) : (
             <>
               {rotated ? (
@@ -289,6 +384,9 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
                 >
                   <RefreshCw size={16} /> Recorte
                 </button>
+                <button className="btn lg:hidden" onClick={() => cameraRef.current?.click()} aria-label="Tirar outra foto">
+                  <Camera size={16} />
+                </button>
                 <button className="btn" onClick={() => fileRef.current?.click()}>
                   <Upload size={16} /> Substituir
                 </button>
@@ -306,7 +404,26 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
           )}
         </section>
 
-        <section className="card p-4">
+        {grid && cropPreview && step === 2 && (
+          <div className="flex flex-col gap-4 lg:hidden">
+            {renderCompare()}
+            <section className="card p-4" data-testid="result-colors">
+              <h2 className="mb-2 text-sm font-semibold">
+                Cores do resultado ({resultColors.rows.length}) · {formatNumber(resultColors.total, 0)} miçangas
+              </h2>
+              <ul className="flex flex-wrap gap-1.5">
+                {resultColors.rows.map((r) => (
+                  <li key={r.color.id} className="flex items-center gap-1.5 rounded-full bg-ink-800 py-1 pr-2.5 pl-1 text-xs" title={`${r.color.code} · ${r.color.name}`}>
+                    <span className="swatch h-5 w-5 rounded-full" style={{ background: r.color.hex }} />
+                    <span className="max-w-24 truncate">{r.color.name}</span>
+                    <span className="text-ink-400 tabular-nums">{r.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        )}
+        <section className={`card ${step !== 2 ? 'max-lg:hidden' : ''} p-4`}>
           <h2 className="mb-3 flex items-center gap-2 font-semibold">
             <Grid3x3 size={18} className="text-electric-400" /> Conversão
           </h2>
@@ -366,24 +483,6 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
             {!s.keepAspect && ' O recorte segue a proporção da grade.'}
           </p>
 
-          <div className="mt-4">
-            <span className="label">Paleta de cores</span>
-            <div className="flex gap-2">
-              <select className="input" value={s.paletteId} onChange={(e) => setSettings({ paletteId: e.target.value })}>
-                {palettes.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                    {p.source === 'custom' ? ' (personalizada)' : ''}
-                  </option>
-                ))}
-                <option value={AUTO_PALETTE_ID}>Automática (cores extraídas da imagem)</option>
-              </select>
-              <button className="btn" onClick={() => setManagePalettes(true)} title="Gerenciar paletas">
-                <PaletteIcon size={16} />
-              </button>
-            </div>
-          </div>
-
           <Slider
             label="Quantidade máxima de cores"
             value={s.maxColors}
@@ -403,6 +502,28 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
               </button>
             </div>
           </div>
+          <button className="btn mt-4 w-full lg:hidden" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced}>
+            <SlidersHorizontal size={16} /> {showAdvanced ? 'Menos ajustes' : 'Mais ajustes (paleta, brilho, contraste…)'}
+          </button>
+          <div className={showAdvanced ? '' : 'max-lg:hidden'}>
+          <div className="mt-4">
+            <span className="label">Paleta de cores</span>
+            <div className="flex gap-2">
+              <select className="input" value={s.paletteId} onChange={(e) => setSettings({ paletteId: e.target.value })}>
+                {palettes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.source === 'custom' ? ' (personalizada)' : ''}
+                  </option>
+                ))}
+                <option value={AUTO_PALETTE_ID}>Automática (cores extraídas da imagem)</option>
+              </select>
+              <button className="btn" onClick={() => setManagePalettes(true)} title="Gerenciar paletas">
+                <PaletteIcon size={16} />
+              </button>
+            </div>
+          </div>
+
           <label className="mt-3 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={s.dithering} onChange={(e) => setSettings({ dithering: e.target.checked })} />
             Dithering (Floyd–Steinberg) — suaviza degradês
@@ -416,9 +537,10 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
               Redefinir ajustes
             </button>
           </div>
+          </div>
         </section>
 
-        <section className="card p-4">
+        <section className={`card ${step !== 2 ? 'max-lg:hidden' : ''} p-4`}>
           <h2 className="mb-3 flex items-center gap-2 font-semibold">
             <Ruler size={18} className="text-electric-400" /> Dimensões físicas
           </h2>
@@ -437,50 +559,9 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
 
       {/* Coluna de visualização */}
       <div className="flex min-w-0 flex-col gap-4">
-        {grid && cropPreview && (
-          <section className="card p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-semibold">
-                <Eye size={18} className="text-electric-400" /> Original × Convertida
-              </h2>
-              {converting && (
-                <span className="flex items-center gap-1 text-xs text-ink-300">
-                  <Loader2 size={14} className="animate-spin" /> Convertendo…
-                </span>
-              )}
-            </div>
-            <div className="flex justify-center">
-              <div
-                className="checker relative overflow-hidden rounded-lg"
-                style={{ aspectRatio: `${grid.width} / ${grid.height}`, width: `min(100%, ${Math.round((320 * grid.width) / grid.height)}px)` }}
-              >
-                <img src={cropPreview} alt="Original" className="absolute inset-0 h-full w-full object-fill" />
-                <img
-                  src={pixelPreview}
-                  alt="Pixel Art"
-                  className="absolute inset-0 h-full w-full object-fill"
-                  style={{ imageRendering: 'pixelated', clipPath: `inset(0 0 0 ${compare}%)` }}
-                />
-                <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${compare}%` }} />
-              </div>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={compare}
-              onChange={(e) => setCompare(+e.target.value)}
-              className="mt-3 w-full"
-              aria-label="Comparar original e convertida"
-            />
-            <div className="flex justify-between text-xs text-ink-400">
-              <span>← Pixel Art</span>
-              <span>Original →</span>
-            </div>
-          </section>
-        )}
+        {grid && cropPreview && <div className="max-lg:hidden">{renderCompare()}</div>}
 
-        <section className="card flex min-w-0 flex-col p-0">
+        <section className={`card ${step !== 3 ? 'max-lg:hidden' : ''} flex min-w-0 flex-col p-0`}>
           <div className="flex flex-wrap items-center gap-2 border-b border-ink-700 p-3">
             <h2 className="mr-2 font-semibold">Grade de montagem</h2>
             {(
@@ -516,7 +597,7 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
                     {grid.colors[paintIndex].code} · {grid.colors[paintIndex].name}
                   </span>
                 )}
-                <button className="btn btn-primary ml-auto" onClick={() => navigate('guided', project.id)}>
+                <button className="btn btn-primary ml-auto max-lg:hidden" onClick={() => navigate('guided', project.id)}>
                   <Hand size={16} /> Montagem guiada
                 </button>
               </div>
@@ -528,7 +609,7 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
                 onCellTap={onCellTap}
                 fitSignal={fitSignal}
                 selectedCell={selectedCell}
-                className="h-[62vh] min-h-80"
+                className="h-[52vh] min-h-72 lg:h-[62vh] lg:min-h-80"
               />
               <div className="min-h-11 border-t border-ink-700 px-3 py-2 text-sm" aria-live="polite">
                 {info >= 0 && selectedCell !== null ? (
@@ -555,6 +636,7 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
         </section>
 
         {grid && (
+          <div className={step !== 3 ? 'max-lg:hidden' : ''}>
           <ColorPanel
             grid={grid}
             paletteColors={paletteColors ?? palettes[0].colors}
@@ -574,6 +656,24 @@ export function EditorPage({ api, project }: { api: ProjectApi; project: BeadPro
               setPaintIndex(0);
             }}
           />
+          </div>
+        )}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-ink-700 bg-ink-900/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+        {step > 1 && (
+          <button className="btn btn-lg flex-1" onClick={() => goStep((step - 1) as Step)}>
+            <ChevronLeft size={20} /> {STEPS[step - 2]}
+          </button>
+        )}
+        {step < 3 ? (
+          <button className="btn btn-primary btn-lg flex-[2]" disabled={!grid} onClick={() => goStep((step + 1) as Step)}>
+            {STEPS[step as 1 | 2]} <ChevronRight size={20} />
+          </button>
+        ) : (
+          <button className="btn btn-primary btn-lg flex-[2]" disabled={!grid} onClick={() => navigate('guided', project.id)}>
+            <Hand size={20} /> Montar
+          </button>
         )}
       </div>
 

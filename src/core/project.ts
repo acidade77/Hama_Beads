@@ -37,3 +37,16 @@ export function newProject(name = 'Novo projeto'): BeadProject {
     guided: null,
   };
 }
+
+/**
+ * Nome do projeto a partir do arquivo. Fotos da câmera e do WhatsApp costumam ter
+ * nomes como "IMG_20261218_163120" ou "1797622222336846…": nesses casos usamos a data.
+ */
+export function nameFromFile(fileName: string, now = new Date()): string {
+  const base = fileName.replace(/\.[^.]+$/, '').trim();
+  const generic =
+    !base ||
+    /^(img|pxl|dsc|dcim|photo|foto|image|imagem|screenshot|captura|whatsapp image)[\s_-]?/i.test(base) ||
+    (base.replace(/[^0-9]/g, '').length >= 8 && base.replace(/[0-9\s_.-]/g, '').length <= 2);
+  return generic ? `Projeto ${now.toLocaleDateString('pt-BR')}` : base.slice(0, 60);
+}

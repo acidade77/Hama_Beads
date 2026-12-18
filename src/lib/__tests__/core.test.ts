@@ -152,3 +152,14 @@ describe('placa sobre a tela', () => {
     expect(cellsInSection(g, 0, 0, 0, { cellPx: 1, cols: 2, rows: 2 })).toEqual([0, 3, 4]);
   });
 });
+
+import { nameFromFile } from '../../core/project';
+describe('nome do projeto', () => {
+  const d = new Date(2026, 11, 18);
+  it('usa a data para nomes genéricos de câmera', () => {
+    expect(nameFromFile('17976222223368463302366750418234.jpg', d)).toBe('Projeto 18/12/2026');
+    expect(nameFromFile('IMG_20261218_163120.jpg', d)).toBe('Projeto 18/12/2026');
+    expect(nameFromFile('WhatsApp Image 2026-12-18 at 16.33.20.jpeg', d)).toBe('Projeto 18/12/2026');
+    expect(nameFromFile('cerveja odin.png', d)).toBe('cerveja odin');
+  });
+});

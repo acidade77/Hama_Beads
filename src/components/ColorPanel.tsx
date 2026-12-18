@@ -3,7 +3,7 @@ import { Plus, Replace, Trash2, X } from 'lucide-react';
 import type { BeadColor, BeadGrid } from '../core/types';
 import { countMaterials } from '../lib/materials';
 import { removeColor, replaceColor } from '../lib/gridEdit';
-import { isValidHex, normalizeHex } from '../lib/color';
+import { contrastText, isValidHex, normalizeHex } from '../lib/color';
 
 interface Props {
   grid: BeadGrid;
@@ -35,8 +35,8 @@ export function ColorPanel({ grid, paletteColors, paintIndex, onSelect, onAdd, o
     <section className="card p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-semibold">Cores do projeto ({grid.colors.length})</h2>
-        <button className="btn" onClick={() => setAdding((v) => !v)}>
-          <Plus size={16} /> Adicionar cor
+        <button className="btn px-2.5" onClick={() => setAdding((v) => !v)}>
+          <Plus size={16} /> Adicionar
         </button>
       </div>
 
@@ -78,38 +78,56 @@ export function ColorPanel({ grid, paletteColors, paintIndex, onSelect, onAdd, o
         </div>
       )}
 
-      <ul className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+      {/* Cores em botões pequenos: toque para escolher a cor de pintura */}
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-1.5" data-testid="project-colors">
         {grid.colors.map((c, i) => (
           <li key={c.id + i}>
-            <div
-              className={`flex items-center gap-2 rounded-xl border p-2 ${i === paintIndex ? 'border-violet bg-violet/10' : 'border-ink-700 bg-ink-800/50'}`}
+            <button
+              onClick={() => onSelect(i)}
+              aria-pressed={i === paintIndex}
+              aria-label={`${i + 1}. ${c.name}, ${counts.get(i) ?? 0} miçangas`}
+              title={`${c.code} · ${c.name}`}
+              className={`flex w-full flex-col items-center gap-0.5 rounded-xl border-2 p-1 ${
+                i === paintIndex ? 'border-violet bg-violet/15' : 'border-transparent bg-ink-800/60'
+              }`}
             >
-              <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => onSelect(i)} title="Usar para pintar">
-                <span className="swatch h-7 w-7" style={{ background: c.hex }} />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">
-                    {i + 1}. {c.name}
-                  </span>
-                  <span className="block text-xs text-ink-400">
-                    {c.code} · {c.hex} · {counts.get(i) ?? 0} un.
-                  </span>
-                </span>
-              </button>
-              <button className="btn btn-ghost px-2" title="Substituir por outra cor" onClick={() => setReplacing(i)}>
-                <Replace size={15} />
-              </button>
-              <button
-                className="btn btn-ghost px-2 text-red-300"
-                title="Remover cor (miçangas passam para a cor mais parecida)"
-                disabled={grid.colors.length <= 1}
-                onClick={() => onCommit(removeColor(grid, i))}
+              <span
+                className="swatch grid h-9 w-9 place-items-center rounded-full text-xs font-bold"
+                style={{ background: c.hex, color: contrastText(c.hex) }}
               >
-                <Trash2 size={15} />
-              </button>
-            </div>
+                {i + 1}
+              </span>
+              <span className="text-[11px] text-ink-300 tabular-nums">{counts.get(i) ?? 0}</span>
+            </button>
           </li>
         ))}
       </ul>
+
+      {grid.colors[paintIndex] && (
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-800/50 p-2" data-testid="selected-project-color">
+          <span className="swatch h-9 w-9 shrink-0 rounded-lg" style={{ background: grid.colors[paintIndex].hex }} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">
+              {paintIndex + 1}. {grid.colors[paintIndex].name}
+            </span>
+            <span className="block truncate text-xs text-ink-400">
+              {grid.colors[paintIndex].code} · {grid.colors[paintIndex].hex} · {counts.get(paintIndex) ?? 0} un.
+            </span>
+          </span>
+          <button className="btn px-2.5" title="Substituir por outra cor" aria-label="Substituir cor" onClick={() => setReplacing(paintIndex)}>
+            <Replace size={16} />
+          </button>
+          <button
+            className="btn px-2.5 text-red-300"
+            title="Remover cor (miçangas passam para a cor mais parecida)"
+            aria-label="Remover cor"
+            disabled={grid.colors.length <= 1}
+            onClick={() => onCommit(removeColor(grid, paintIndex))}
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
+      )}
 
       {replacing !== null && grid.colors[replacing] && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => setReplacing(null)}>
